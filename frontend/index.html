@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COBRA — Smart Security Camera Safety Checker</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- AMBIENT ANIMATED BACKGROUND (BLACK + GREY + TURQUOISE) -->
+  <div id="ambientBg" class="ambient-bg" aria-hidden="true">
+    <div class="bg-aurora"></div>
+    <div class="bg-orb bg-orb-tq"></div>
+    <div class="bg-orb bg-orb-grey"></div>
+    <div class="bg-orb bg-orb-deep"></div>
+    <div class="bg-geo bg-geo-hex"></div>
+    <div class="bg-geo bg-geo-ring"></div>
+    <div class="bg-geo bg-geo-diamond"></div>
+  </div>
+  <main class="page-flow">
+    <!-- OPEN HERO HEADER (ASYMMETRIC SPLIT, NO BARS) -->
+    <section class="hero-header">
+      <div class="hero-left">
+        <div class="hero-brand">
+          <div class="hex-emblem">COBRA</div>
+          <div>
+            <h1>Smart Security Camera Safety Checker</h1>
+            <div class="hero-rule" style="margin-top:12px;"></div>
+            <div class="hero-sub">
+              Checks camera security health, verifies live video is real, and measures camera distance before raising an emergency alarm.
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-status-row">
+          <span class="pill pill-tq" id="topCamCount">Cameras: 0</span>
+          <span class="pill pill-tq" id="topLiveTrust">Safety Score: —</span>
+          <span class="pill pill-tq" id="topLiveLiveness">Video Live: —</span>
+          <span id="wsStatus" class="pill pill-warn">Live Feed: Connecting…</span>
+          <span id="ledgerStatus" class="pill pill-ok">Logbook: Checking…</span>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-geo-cluster" aria-hidden="true">
+          <div class="hero-geo-ring"></div>
+          <div class="hero-geo-diamond"></div>
+          <div class="hex-emblem" style="width:40px;height:34px;font-size:0.68rem;">IG</div>
+        </div>
+        <label class="inline-key">
+          <span>Access Key:</span>
+          <input id="apiKeyInput" type="text" value="cobra-dev-api-key" />
+        </label>
+      </div>
+    </section>
+
+    <!-- 1. HOW IT WORKS & SIMPLE WORD GUIDE -->
+    <section class="feature-section flow-left" id="sec-guide">
+      <div class="grid-asym-lr">
+        <div class="open-block editorial-lead reveal-left">
+          <div class="section-heading" style="margin-bottom:14px;">
+            <span class="section-marker shape-diamond"></span>
+            <h2>What Does This System Do?</h2>
+          </div>
+          <p>
+            Security cameras send automatic alerts when someone enters a restricted area or waits too long.
+            Older systems only check whether the camera has a password and up-to-date software — so if someone swaps a camera for a <strong>fake camera</strong>, plays a <strong>frozen video loop</strong>, or <strong>blurs the lens</strong>, older tools still trust the alert completely.
+          </p>
+          <p>
+            <strong>COBRA</strong> checks <strong>two things together</strong>: <strong>(1) Camera Health</strong> (password, known owner, updates) and <strong>(2) Video &amp; Signal Truth</strong> (did the camera's network identity suddenly change, and is the video really moving and sharp?). If the video looks fake or stopped, a built-in <strong>Safety Lock</strong> drops the final score to <strong>30 or lower (Unsafe)</strong> so false alarms are blocked right away.
+          </p>
+        </div>
+
+        <div class="grid-steps-mosaic reveal-right">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <h3>Test Camera Alerts</h3>
+            <p class="hint">Pick any camera below and simulate updates, fake swaps, or frozen video to see the safety score change live.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <h3>Add Camera &amp; Distance</h3>
+            <p class="hint">Register new cameras and see the real distance in meters or kilometers between every camera pair.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <h3>Video &amp; Mirror Check</h3>
+            <p class="hint">Upload a video, use your webcam, or share a YouTube tab — drag the clear mirror over it to test live change detection.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <h3>Verify Logbook &amp; Scores</h3>
+            <p class="hint">Scroll down further to test attack blocks, verify the tamper-proof logbook, and run all 120 research tests.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="word-guide-band reveal-up" style="margin-top:24px;">
+        <div class="card-header-row word-guide-header" style="margin-bottom:16px;">
+          <div class="section-heading">
+            <span class="section-marker shape-hex"></span>
+            <h3 style="margin:0;font-size:1.25rem;color:var(--tq-ice);">Simple Word Guide</h3>
+            <span class="pill pill-tq">Plain English &amp; Tech Meanings</span>
+          </div>
+          <input id="glossarySearch" type="text" placeholder="Search any word (e.g., Freeze, Distance, Score)…" style="min-width:280px;" />
+        </div>
+        <div id="glossaryGrid" class="glossary-grid"></div>
+      </div>
+    </section>
+
+    <!-- 2. CAMERA SAFETY TEST & LIVE CHARTS -->
+    <section class="feature-section flow-right" id="sec-console">
+      <div class="section-heading reveal-left">
+        <span class="section-marker shape-circle"></span>
+        <h2>Camera Safety Test &amp; Live Scoring</h2>
+        <div class="heading-accent-line"></div>
+      </div>
+
+      <div class="grid-asym-lr">
+        <div class="open-block reveal-left">
+          <h3>Saved Security Cameras</h3>
+          <p class="hint">Click any camera to select it for testing.</p>
+          <div id="deviceList" class="device-list"></div>
+        </div>
+
+        <div class="shape-chamfer stagger-down reveal-right">
+          <h3>Test a Camera Alert</h3>
+          <div class="form-grid">
+            <label class="field">Chosen Camera
+              <select id="selectedDevice"></select>
+            </label>
+            <label class="field">What Happened on Camera?
+              <select id="eventType">
+                <option value="loitering">Loitering (Person waiting too long)</option>
+                <option value="perimeter_breach">Restricted Area Entry</option>
+              </select>
+            </label>
+            <label class="field">Nearby Cameras Supporting Alert
+              <input id="corrCount" type="number" min="0" max="5" value="2" />
+            </label>
+            <label class="field">Check Distance With Camera (Optional)
+              <select id="corrCameraSelect">
+                <option value="">None (use count only)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="action-box">
+            <h3>Step 1 — Check Network Identity Changes</h3>
+            <div class="btn-row">
+              <button id="btnFirmBump" class="btn btn-secondary btn-pill">Normal Software Update (Safe)</button>
+              <button id="btnDecoySwap" class="btn btn-danger btn-chamfer">Fake Camera Swap Attack</button>
+              <button id="btnResetBanner" class="btn btn-outline btn-rect">Reset to Original</button>
+            </div>
+          </div>
+
+          <div class="action-box">
+            <h3>Step 2 — Check Video Stream Health (Approved Cameras Only)</h3>
+            <div class="btn-row">
+              <button data-t2="live" class="btn btn-secondary btn-pill t2-btn">Normal Live Video</button>
+              <button data-t2="freeze" class="btn btn-danger btn-chamfer t2-btn">Frozen / Stopped Video</button>
+              <button data-t2="blur" class="btn btn-warning btn-rect t2-btn">Blurry / Covered Lens</button>
+              <button data-t2="mismatch" class="btn btn-warning btn-rect t2-btn">Lower Quality Stream</button>
+            </div>
+            <div id="t2Result" class="mini-output">Video check not run yet (optional).</div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnScoreEvent" class="btn btn-primary btn-chamfer">Check Alert Safety</button>
+            <button id="btnSpoofEvent" class="btn btn-danger btn-rect">Test Fake "Clean Camera" Claim</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3 grid-stepped">
+        <div class="shape-leaf reveal-left">
+          <h3>Final Safety Result</h3>
+          <div id="decisionCard" class="hint">Click "Check Alert Safety" above to see the final score and decision.</div>
+        </div>
+        <div class="open-block reveal-up">
+          <h3>Safety Lock Curve</h3>
+          <svg id="gateSvg" viewBox="0 0 360 220" class="chart-svg"></svg>
+        </div>
+        <div class="open-block reveal-right">
+          <h3>Safe vs. Unsafe Zone Map</h3>
+          <svg id="mapSvg" viewBox="0 0 360 220" class="chart-svg"></svg>
+        </div>
+      </div>
+
+      <div class="band-right reveal-up">
+        <h3>Live Alert Activity</h3>
+        <div id="liveFeed" class="feed-list"></div>
+      </div>
+    </section>
+
+    <!-- 3. VIDEO & SEE-THROUGH MIRROR CHECK -->
+    <section class="feature-section flow-wide" id="sec-video">
+      <div class="section-heading reveal-left">
+        <span class="section-marker shape-tri"></span>
+        <h2>Video &amp; See-Through Mirror Check</h2>
+      </div>
+      <p class="hint reveal-left">
+        Upload any video file, use your webcam, or share a YouTube tab. Drag the clear mirror anywhere over the video to see moving pixels live, or test Freeze, Blur, and Low-Quality problems.
+      </p>
+
+      <div class="grid-asym-rl">
+        <div class="open-block sticky-panel reveal-left">
+          <div class="form-grid">
+            <label class="field">Pick an Approved Camera
+              <select id="vidDeviceSelect"></select>
+            </label>
+            <label class="field">Upload a Video File (.mp4 / .webm / .mov)
+              <input id="videoFileInput" type="file" accept="video/*" />
+            </label>
+          </div>
+
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button id="btnUseWebcam" class="btn btn-secondary btn-pill" type="button">Use Webcam</button>
+            <button id="btnShareScreen" class="btn btn-secondary btn-pill" type="button">Share YouTube / Tab</button>
+            <button id="btnGenTestVideo" class="btn btn-outline btn-rect" type="button">Try Sample Video</button>
+            <button id="btnAnalyzeVideo" class="btn btn-primary btn-chamfer" type="button">Check Full Video Safety</button>
+          </div>
+
+          <div class="action-box">
+            <div class="form-grid-3">
+              <label class="field">Mirror Style
+                <select id="mirrorShapeSelect">
+                  <option value="lens">Movable Glass Box</option>
+                  <option value="split">Split-Screen Slider</option>
+                  <option value="off">Hide Mirror</option>
+                </select>
+              </label>
+              <label class="field">Test a Problem Over Video
+                <select id="mirrorPerturbSelect">
+                  <option value="normal">Normal Video (No Problem)</option>
+                  <option value="freeze">Freeze Video (Stop Moving)</option>
+                  <option value="blur">Blur / Cover Camera Lens</option>
+                  <option value="mismatch">Drop Video Quality (640×480)</option>
+                </select>
+              </label>
+              <label class="field" id="mirrorSplitControlWrap" style="display:none;">Slider Position (%)
+                <input id="mirrorSplitSlider" type="range" min="10" max="90" value="50" />
+              </label>
+            </div>
+            <div class="btn-row">
+              <button id="btnToggleMirrorScan" class="btn btn-primary btn-pill" type="button">Start Live Mirror Check</button>
+              <button id="btnResetMirror" class="btn btn-outline btn-rect" type="button">Reset Mirror</button>
+            </div>
+          </div>
+
+          <div class="video-stage" id="videoStage">
+            <video id="videoPreview" controls muted playsinline style="display:none;"></video>
+            <canvas id="videoCanvas" width="480" height="270" style="width:100%;height:auto;display:block;"></canvas>
+            <canvas id="videoOverlay" width="480" height="270"></canvas>
+
+            <div id="mirrorLens" class="mirror-lens">
+              <canvas id="mirrorLensCanvas" width="220" height="155" class="mirror-lens-canvas"></canvas>
+              <div class="mirror-lens-header">
+                <span>MIRROR (DRAG ME)</span>
+                <span id="mirrorLensBadge">READY</span>
+              </div>
+              <div class="mirror-lens-footer">
+                <span id="mirrorLensStats">Change=- | Sharp=-</span>
+                <span id="mirrorLensScore">Live=-</span>
+              </div>
+            </div>
+
+            <div id="mirrorSplitOverlay" class="mirror-split-overlay hidden">
+              <canvas id="mirrorSplitCanvas" width="480" height="270" class="mirror-split-canvas"></canvas>
+              <div id="mirrorSplitLine" class="mirror-split-line" style="left:50%;"></div>
+            </div>
+          </div>
+
+          <div class="mirror-hud-grid">
+            <div class="metric-box"><div class="metric-label">Freeze Counter (Trips at 25)</div><div class="metric-val" id="hudFreeze">0 / 25</div></div>
+            <div class="metric-box"><div class="metric-label">Picture Sharpness</div><div class="metric-val" id="hudSharp">-</div></div>
+            <div class="metric-box"><div class="metric-label">Video Live Score (0–1)</div><div class="metric-val" id="hudLiveness">-</div></div>
+            <div class="metric-box"><div class="metric-label">Final Safety Score</div><div class="metric-val" id="hudTrust">-</div></div>
+          </div>
+
+          <div id="videoProgress" class="mini-output">Pick a video, webcam, or sample scene — then drag the mirror and click "Start Live Mirror Check".</div>
+        </div>
+
+        <div class="shape-leaf stagger-down reveal-right">
+          <h3>Safety Verdict &amp; Frame Details</h3>
+          <div id="videoVerdictBanner" class="mini-output verdict-ribbon" style="margin-top:0;margin-bottom:10px;">
+            <strong>Safety Status:</strong> Waiting for a video check…
+          </div>
+          <div id="videoSummaryBox" class="mini-output" style="margin-top:0;margin-bottom:12px;">
+            Results will appear here once you check a video.
+          </div>
+          <div class="table-wrap" style="max-height:460px;overflow-y:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Frame #</th>
+                  <th>Picture Code</th>
+                  <th>Change</th>
+                  <th>Sharpness</th>
+                  <th>Blur</th>
+                  <th>Stopped / Low Quality</th>
+                  <th>Live Score</th>
+                </tr>
+              </thead>
+              <tbody id="videoFrameBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ADD A CAMERA & SECURITY CAMERA DISTANCE -->
+    <section class="feature-section flow-left" id="sec-register">
+      <div class="section-heading heading-right reveal-right">
+        <div class="heading-accent-line"></div>
+        <h2>Add a Camera &amp; Check Camera Distances</h2>
+        <span class="section-marker shape-hex"></span>
+      </div>
+
+      <div class="grid-asym-lr">
+        <div class="shape-octagon-panel reveal-left">
+          <h3>Add a New Security Camera</h3>
+          <div class="action-box">
+            <h3>Optional: Look Up Real Public Security Info Online</h3>
+            <div class="form-grid-3">
+              <label class="field">Software Bug ID (e.g. CVE-2021-36260)
+                <input id="osintCve" type="text" placeholder="CVE-2021-36260" />
+              </label>
+              <label class="field">Shodan Key (Optional)
+                <input id="osintShodanKey" type="password" placeholder="Optional Shodan key" />
+              </label>
+              <div style="display:flex;align-items:flex-end;">
+                <button id="btnLiveOsint" type="button" class="btn btn-secondary btn-pill">Look Up Info</button>
+              </div>
+            </div>
+            <div id="osintResult" class="mini-output">Reads public databases safely without connecting to the camera directly.</div>
+          </div>
+
+          <form id="registerForm">
+            <div class="form-grid">
+              <label class="field">Camera Name / ID *
+                <input id="regId" type="text" placeholder="e.g., cam-blr-003" required />
+              </label>
+              <label class="field">IP Address
+                <input id="regIp" type="text" value="103.21.58.99" />
+              </label>
+              <label class="field">City or Area
+                <input id="regCity" type="text" value="Bengaluru" />
+              </label>
+              <label class="field">Brand / Maker
+                <input id="regMfr" type="text" value="Hikvision" />
+              </label>
+              <label class="field">Protected by Password?
+                <select id="regAuth">
+                  <option value="true">Yes — Password Protected</option>
+                  <option value="false">No — Open / No Password (Max Score 49)</option>
+                </select>
+              </label>
+              <label class="field">Do We Know Who Owns It?
+                <select id="regOwner">
+                  <option value="corporate">Yes — Company / Private</option>
+                  <option value="municipal">Yes — City / Government</option>
+                  <option value="unknown">No — Unknown Owner (-20 points)</option>
+                </select>
+              </label>
+              <label class="field">Days Since Last Update (&gt;730 = Outdated)
+                <input id="regPatchDays" type="number" min="0" value="45" />
+              </label>
+              <label class="field">Response Delay in ms (&gt;500 = Slow)
+                <input id="regLatency" type="number" min="1" value="35" />
+              </label>
+              <label class="field">Known Security Flaws
+                <select id="regCveClass">
+                  <option value="none">None (Clean)</option>
+                  <option value="xss">Minor Flaw (-15 points)</option>
+                  <option value="cmd_injection">Serious Flaw (-25 points)</option>
+                  <option value="rce">Critical Takeover Flaw (-30 points)</option>
+                </select>
+              </label>
+              <label class="field">Approved for Live Video Checking?
+                <select id="regWhitelist">
+                  <option value="true">Yes — Allowed</option>
+                  <option value="false">No — Metadata Only</option>
+                </select>
+              </label>
+            </div>
+
+            <h3>Camera Network Details</h3>
+            <div class="form-grid-3">
+              <label class="field">Model Name
+                <input id="regProduct" type="text" value="ds-2cd2042wd-i" />
+              </label>
+              <label class="field">Web Server
+                <input id="regServer" type="text" value="hikvision-webs" />
+              </label>
+              <label class="field">Software Version
+                <input id="regFirmware" type="text" value="v5.5.80" />
+              </label>
+              <label class="field">Open Network Ports
+                <input id="regPorts" type="text" value="80, 554, 8000" />
+              </label>
+              <label class="field">Expected Picture Quality
+                <select id="regRes">
+                  <option value="1080p">1080p (Full HD)</option>
+                  <option value="720p">720p (HD)</option>
+                  <option value="480p">480p (Standard)</option>
+                  <option value="4k">4K (Ultra HD)</option>
+                </select>
+              </label>
+              <label class="field">Video Format
+                <input id="regCodec" type="text" value="H.264" />
+              </label>
+            </div>
+
+            <h3>Camera Map Location (For Distance Check)</h3>
+            <div class="form-grid-3">
+              <label class="field">Latitude
+                <input id="regLat" type="number" step="0.0001" value="12.9720" />
+              </label>
+              <label class="field">Longitude
+                <input id="regLon" type="number" step="0.0001" value="77.5950" />
+              </label>
+              <label class="field">Max Confirm Distance (meters)
+                <input id="regRadius" type="number" min="10" value="250" />
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-chamfer">Save Camera &amp; Measure Distances</button>
+          </form>
+          <div id="regStatus" class="mini-output">Fill in the details above and click Save Camera.</div>
+        </div>
+
+        <div class="open-block sticky-panel stagger-down reveal-right">
+          <div class="card-header-row">
+            <h3>Camera Distance Map &amp; Table</h3>
+            <label class="field" style="flex-direction:row;align-items:center;gap:8px;">
+              <span>Range (m):</span>
+              <input id="distRadiusInput" type="number" value="250" min="10" style="width:90px;" />
+              <button id="btnRefreshDistances" class="btn btn-secondary btn-rect" type="button">Refresh</button>
+            </label>
+          </div>
+          <p class="hint">Cameras close together can confirm the same person; cameras kilometers apart cannot.</p>
+          <svg id="distanceMapSvg" viewBox="0 0 500 250" class="chart-svg" style="margin-bottom:14px;"></svg>
+          <div class="table-wrap" style="max-height:280px;overflow-y:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>First Camera</th>
+                  <th>Second Camera</th>
+                  <th>Distance</th>
+                  <th>Can They Confirm Each Other?</th>
+                </tr>
+              </thead>
+              <tbody id="distanceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SECURITY ATTACK TESTS & EXTRA SMART CHECKS -->
+    <section class="feature-section flow-right" id="sec-lab">
+      <div class="section-heading reveal-left">
+        <span class="section-marker shape-octagon"></span>
+        <h2>Security Attack Tests &amp; Extra Smart Checks</h2>
+        <div class="heading-accent-line"></div>
+      </div>
+
+      <div class="grid-asym-rl">
+        <div class="shape-chamfer reveal-left">
+          <h3>Block Bad or Fake Alert Messages</h3>
+          <p class="hint">Click any button to test how the server blocks bad requests before scoring.</p>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button data-atk="403" class="btn btn-danger btn-chamfer atk-btn">Wrong Password (403)</button>
+            <button data-atk="400" class="btn btn-warning btn-rect atk-btn">Old / Expired Time (400)</button>
+            <button data-atk="409" class="btn btn-warning btn-rect atk-btn">Repeated Alert (409)</button>
+            <button data-atk="429" class="btn btn-danger btn-pill atk-btn">Too Many Alerts Flood (429)</button>
+          </div>
+          <div id="atkOutput" class="mini-output">Click any test above to see the blocked server response.</div>
+        </div>
+
+        <div class="shape-leaf stagger-down reveal-right">
+          <h3>Old Score Cooling Down Over Time</h3>
+          <p class="hint">Trust fades faster when a camera has risky bugs (minimum half-life: 6 hours).</p>
+          <div class="form-grid-3">
+            <label class="field">Exploit Risk (0–1)
+              <input id="decEpss" type="number" step="0.1" min="0" max="1" value="0.9" />
+            </label>
+            <label class="field">Active Hack List (0–1)
+              <input id="decKev" type="number" step="0.1" min="0" max="1" value="1.0" />
+            </label>
+            <label class="field">Hours Passed
+              <input id="decHours" type="number" min="0" value="24" />
+            </label>
+          </div>
+          <button id="btnRunDecay" class="btn btn-primary btn-pill" type="button">Check Score After Time</button>
+          <div id="decayOutput" class="mini-output"></div>
+        </div>
+      </div>
+
+      <div class="grid-asym-lr">
+        <div class="soft-surface reveal-left">
+          <h3>Starting Score for a Brand-New Camera</h3>
+          <p class="hint">A brand-new camera borrows a safe starting guess (0.2 to 0.8) from similar cameras.</p>
+          <div class="form-grid">
+            <label class="field">Brand / Maker
+              <input id="csMfr" type="text" value="Hikvision" />
+            </label>
+            <label class="field">Open Ports
+              <input id="csPorts" type="text" value="80, 554, 8000" />
+            </label>
+          </div>
+          <button id="btnRunColdStart" class="btn btn-secondary btn-chamfer" type="button">Estimate Starting Score</button>
+          <div id="coldStartOutput" class="mini-output"></div>
+        </div>
+
+        <div class="shape-chamfer stagger-down reveal-right">
+          <h3>Fake Group Agreement Detector</h3>
+          <p class="hint">Catches hacked cameras that repeatedly vouch for each other in a loop.</p>
+          <button id="btnTestCollusion" class="btn btn-danger btn-chamfer" type="button">Test 4-Camera Fake Group Ring</button>
+          <div id="collusionOutput" class="mini-output"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TAMPER-PROOF LOGBOOK -->
+    <section class="feature-section band-left" id="sec-ledger">
+      <div class="section-heading reveal-left">
+        <span class="section-marker shape-diamond"></span>
+        <h2>Tamper-Proof Activity Logbook</h2>
+        <button id="btnRefreshLedger" class="btn btn-primary btn-pill" style="margin-left:auto;">Verify Log Has Not Changed</button>
+      </div>
+      <p class="hint reveal-left">Every decision is locked to the record before it using a digital fingerprint.</p>
+      <div id="ledgerSummary" class="mini-output reveal-up"></div>
+      <div class="table-wrap reveal-up">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Record Type</th>
+              <th>Alert ID</th>
+              <th>Camera</th>
+              <th>Previous Lock</th>
+              <th>Current Lock</th>
+              <th>Saved Score</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. RESEARCH PAPER TEST RESULTS -->
+    <section class="feature-section band-right" id="sec-paper">
+      <div class="section-heading heading-right reveal-right">
+        <div class="heading-accent-line"></div>
+        <h2>Research Paper Test Results (120 Scenarios)</h2>
+        <span class="section-marker shape-circle"></span>
+        <button id="btnRunPaper" class="btn btn-primary btn-chamfer" style="margin-left:14px;">Run All 120 Tests</button>
+      </div>
+      <div id="paperResults" class="hint reveal-up">Click <strong>Run All 120 Tests</strong> to compare older camera scoring methods against our system across all 120 test cases.</div>
+    </section>
+  </main>
+
+  <button id="btnScrollTop" class="scroll-top-hex" type="button" title="Back to Top" aria-label="Back to Top">▲</button>
+  <script src="/static/app.js"></script>
+</body>
+</html>
